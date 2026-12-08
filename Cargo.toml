@@ -15,17 +15,13 @@ pkce = "0.2"
 
 regex = "1.5"
 lazy_static = "1.4"
-strum = "0.28"
+strum = { version = "0.28", default-features = false }
 strum_macros = "0.28"
 
 mobc = "0.9"
 mobc-redis = "0.9"
 
-askama = { version = "0.16", default-features = false, features = [
-  "derive",
-  "std",
-  "urlencode",
-] }
+askama = { version = "0.16", default-features = false, features = ["derive", "std"] }
 
 [dependencies.poise]
 version = "0.7.1"
@@ -62,4 +58,4 @@ default-features = false
 features = ["rustls-tls", "gzip", "brotli", "deflate", "json"]
 
 [dev-dependencies]
-serial_test = "4.0"
+serial_test = { version = "4.0", default-features = false }

@@ -3,9 +3,9 @@
 
 [advisories]
 ignore = [
-    # These advisories affect rustls and webpki. Both are transitive
-    # dependencies inherited from serenity (through reqwest 0.12). Need a new
-    # version of serenity before these can be removed.
+    # Serenity's Discord gateway uses tokio-tungstenite 0.21, which requires
+    # rustls 0.22 and rustls-webpki 0.102. Remove these ignores once Serenity
+    # uses a WebSocket dependency that supports patched versions.
     "RUSTSEC-2026-0346",
     "RUSTSEC-2026-0349",
     "RUSTSEC-2026-0049",

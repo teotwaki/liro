@@ -1,6 +1,6 @@
 [package]
 name = "liro"
-version = "0.12.1"
+version = "0.12.2"
 authors = ["Sebastian Lauwers <sl@mailicio.us"]
 edition = "2024"
 
@@ -21,7 +21,11 @@ strum_macros = "0.28"
 mobc = "0.9"
 mobc-redis = "0.9"
 
-askama = "0.16"
+askama = { version = "0.16", default-features = false, features = [
+  "derive",
+  "std",
+  "urlencode",
+] }
 
 [dependencies.poise]
 version = "0.7.1"

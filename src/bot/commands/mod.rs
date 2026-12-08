@@ -37,7 +37,15 @@ impl Error {
                 models::Error::Database(db::Error::Pool(_)) => "Redis connection pool error",
                 models::Error::Database(db::Error::Command(_)) => "Redis command error",
                 models::Error::Lichess(lichess::Error::Network(error)) => {
-                    return format!("Lichess {}", request_failure(error));
+                    return format!(
+                        "Lichess {}",
+                        request_failure(
+                            error.status(),
+                            error.is_timeout(),
+                            error.is_connect(),
+                            error.is_decode(),
+                        )
+                    );
                 }
             },
             Self::GuildOnly => "missing guild context",
@@ -53,23 +61,34 @@ fn discord_diagnostic(error: &SerenityError) -> String {
             response.status_code.as_u16(),
             response.error.code,
         ),
-        SerenityError::Http(HttpError::Request(error)) => {
-            format!("Discord {}", request_failure(error))
-        }
+        SerenityError::Http(HttpError::Request(error)) => format!(
+            "Discord {}",
+            request_failure(
+                error.status(),
+                error.is_timeout(),
+                error.is_connect(),
+                error.is_decode(),
+            )
+        ),
         SerenityError::Http(_) => "Discord HTTP configuration or rate-limit error".to_owned(),
         SerenityError::Decode(..) | SerenityError::Json(_) => "Discord payload error".to_owned(),
         _ => "Discord client error".to_owned(),
     }
 }
 
-fn request_failure(error: &reqwest::Error) -> String {
-    if let Some(status) = error.status() {
+fn request_failure(
+    status: Option<reqwest::StatusCode>,
+    is_timeout: bool,
+    is_connect: bool,
+    is_decode: bool,
+) -> String {
+    if let Some(status) = status {
         format!("HTTP {}", status.as_u16())
-    } else if error.is_timeout() {
+    } else if is_timeout {
         "request timed out".to_owned()
-    } else if error.is_connect() {
+    } else if is_connect {
         "connection failed".to_owned()
-    } else if error.is_decode() {
+    } else if is_decode {
         "response decoding failed".to_owned()
     } else {
         "request failed".to_owned()
@@ -120,5 +139,11 @@ mod tests {
             "https://discord.com/api/webhooks/1/interaction-token".to_owned(),
         ));
         assert_eq!(error.diagnostic(), "Discord client error");
+
+        let request_error = reqwest::Client::new().get("not a URL").build().unwrap_err();
+        let error = Error::Model(models::Error::Lichess(lichess::Error::Network(
+            request_error,
+        )));
+        assert_eq!(error.diagnostic(), "Lichess request failed");
     }
 }

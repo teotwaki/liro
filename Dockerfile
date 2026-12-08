@@ -4,6 +4,7 @@ FROM rust:1.100.1 AS builder
 RUN \
   apt-get update \
   && apt-get install -y \
+  ca-certificates \
   musl-tools \
   upx \
   && rustup target add aarch64-unknown-linux-musl \
@@ -26,6 +27,7 @@ ENV RUST_LOG=info
 ENV RUST_BACKTRACE=full
 
 COPY assets /assets
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /src/target/aarch64-unknown-linux-musl/release/liro /app
 
 CMD ["./app"]

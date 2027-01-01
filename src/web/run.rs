@@ -17,7 +17,9 @@ fn with_lichess_client(
 
 pub async fn run(pool: &Pool, lichess: &lichess::Client) {
     trace!("run() called");
-    let bot_invited_route = warp::path!("oauth").and_then(bot_invited_handler);
+    let bot_invited_route = warp::path!("oauth")
+        .and(warp::query::<BotInvitedParams>())
+        .and_then(bot_invited_handler);
 
     let oauth_callback_route = warp::path!("oauth" / "callback")
         .and(warp::query::<CallbackParams>())

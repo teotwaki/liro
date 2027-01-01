@@ -14,6 +14,8 @@ pub enum Error {
     DuplicateLink,
     #[error("bot accounts are not allowed")]
     BotAccount,
+    #[error("Liro has not been invited to your server")]
+    InviteFailed,
     #[error("templating error: {0}")]
     Template(#[from] askama::Error),
     #[error("lichess error: {0}")]
@@ -52,6 +54,10 @@ pub async fn handle_rejection(err: Rejection) -> std::result::Result<impl Reply,
             }
             Error::DuplicateLink | Error::BotAccount => {
                 code = StatusCode::CONFLICT;
+                message = e.to_string();
+            }
+            Error::InviteFailed => {
+                code = StatusCode::BAD_REQUEST;
                 message = e.to_string();
             }
             _ => {

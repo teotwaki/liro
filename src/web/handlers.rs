@@ -32,13 +32,23 @@ struct DashboardTemplate {
 }
 
 #[derive(Deserialize, Debug)]
+pub struct BotInvitedParams {
+    error: Option<String>,
+}
+
+#[derive(Deserialize, Debug)]
 pub struct CallbackParams {
     code: String,
     state: u64,
 }
 
-pub async fn bot_invited_handler() -> Result<impl Reply> {
+pub async fn bot_invited_handler(params: BotInvitedParams) -> Result<impl Reply> {
     trace!("bot_invited_handler() called");
+
+    // Discord also redirects here when the invite is cancelled or refused.
+    if params.error.is_some() {
+        return Err(Error::InviteFailed.into());
+    }
 
     let template = BotInvitedTemplate {};
 
@@ -135,5 +145,28 @@ pub async fn invite_handler() -> Result<impl Reply> {
     match template.render() {
         Ok(output) => Ok(warp::reply::html(output)),
         Err(e) => Err(warp::reject::custom(Error::Template(e))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn bot_invited_handler_accepts_successful_invites() {
+        let params = BotInvitedParams { error: None };
+        assert!(bot_invited_handler(params).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn bot_invited_handler_rejects_failed_invites() {
+        let params = BotInvitedParams {
+            error: Some("access_denied".to_string()),
+        };
+        let rejection = bot_invited_handler(params).await.err().unwrap();
+        assert!(matches!(
+            rejection.find::<Error>(),
+            Some(Error::InviteFailed)
+        ));
     }
 }
